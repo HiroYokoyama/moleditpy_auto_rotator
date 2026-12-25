@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 # --- Plugin Metadata ---
 PLUGIN_NAME = "Auto Rotator"
-PLUGIN_VERSION = "2.0.2"
+PLUGIN_VERSION = "2.0.3"
 PLUGIN_AUTHOR = "HiroYokoyama"
 PLUGIN_DESCRIPTION = "Continuously spins the 3D viewer by orbiting the camera around a chosen axis."
 PLUGIN_CATEGORY = "View"
@@ -60,6 +60,8 @@ def show_rotator_dialog(context):
 
 class RotatorDialog(QDialog):
     """Dialog controlling live auto-rotation of the 3D viewer."""
+
+    _torn_down = False
 
     def __init__(self, context, parent=None):
         super().__init__(parent)
@@ -197,8 +199,20 @@ class RotatorDialog(QDialog):
         # Let the Cocoa backbuffer swap so the motion is visible on macOS.
         QCoreApplication.processEvents()
 
-    def closeEvent(self, event):  # pylint: disable=invalid-name
-        """Stop the timer and release the singleton slot so reopening works."""
+    def _teardown(self):
+        """Stop the timer and release the singleton slot so reopening works. Once."""
+        if self._torn_down:
+            return
+        self._torn_down = True
         self.timer.stop()
         self.context.register_window("auto_rotator_dialog", None)
+
+    def done(self, result):
+        """Where Esc arrives: it hides a dialog without raising a close event."""
+        self._teardown()
+        super().done(result)
+
+    def closeEvent(self, event):  # pylint: disable=invalid-name
+        """Covers a close while the dialog is hidden, which skips done()."""
+        self._teardown()
         super().closeEvent(event)

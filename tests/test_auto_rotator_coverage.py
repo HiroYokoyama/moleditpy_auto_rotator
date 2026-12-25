@@ -63,6 +63,9 @@ def _install_qt_stubs():
             pass
         def closeEvent(self, event):
             pass
+
+        def done(self, result):
+            pass
     qt_widgets.QDialog = _QDialog
 
     for name in [
