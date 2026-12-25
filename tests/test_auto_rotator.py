@@ -60,6 +60,8 @@ def _install_qt_stubs():
             pass
         def closeEvent(self, event):
             pass
+        def done(self, result):
+            pass
     qt_widgets.QDialog = _QDialog
 
     for name in [
@@ -240,6 +242,20 @@ class TestCloseEvent(unittest.TestCase):
         event = MagicMock()
 
         dialog.closeEvent(event)
+
+        self.assertFalse(dialog.timer.isActive())
+        dialog.context.register_window.assert_called_once_with("auto_rotator_dialog", None)
+
+    def test_escape_stops_timer_and_unregisters_once(self):
+        """Regression: Esc reaches done() without a close event; the view kept turning."""
+        dialog = rot_mod.RotatorDialog.__new__(rot_mod.RotatorDialog)
+        dialog.context = MagicMock()
+        from PySide6.QtCore import QTimer  # stub
+        dialog.timer = QTimer()
+        dialog.timer.start()
+
+        dialog.done(0)
+        dialog.closeEvent(MagicMock())
 
         self.assertFalse(dialog.timer.isActive())
         dialog.context.register_window.assert_called_once_with("auto_rotator_dialog", None)
